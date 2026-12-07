@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Трекер дедлайнов</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-soft: #f8f9fc;
+      --text: #1e2433;
+      --muted: #647087;
+      --border: #e3e8f2;
+      --accent: #4f6ef7;
+      --accent-hover: #3d5be0;
+      --accent-soft: #eef2ff;
+      --danger: #d93848;
+      --danger-soft: #fff1f3;
+      --danger-border: #f8c6cd;
+      --success-track: #22a06b;
+      --track-bg: #e7ecf5;
+      --shadow: 0 8px 24px rgba(24, 39, 75, 0.06);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 28px 16px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .app {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .title-group p {
+      margin: 4px 0 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .sort-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    select,
+    input[type="text"],
+    input[type="date"],
+    input[type="number"],
+    textarea {
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+
+    select:focus,
+    input:focus,
+    textarea:focus {
+      background: var(--surface);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(79, 110, 247, 0.14);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      padding: 9px 15px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.06s;
+    }
+
+    .btn:active {
+      transform: scale(0.99);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-soft);
+    }
+
+    .btn-danger-outline {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    .btn-danger-outline:hover {
+      background: #ffe3e7;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-danger:hover {
+      background: #be2938;
+    }
+
+    .tasks-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .task-card {
+      display: grid;
+      grid-template-columns: 1fr 190px;
+      gap: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .task-card.is-urgent {
+      border-color: var(--danger-border);
+      background: linear-gradient(180deg, #fff9fa 0%, #ffffff 48%);
+    }
+
+    @media (max-width: 640px) {
+      .task-card {
+        grid-template-columns: 1fr;
+      }
+      .task-side {
+        border-left: none !important;
+        border-top: 1px solid var(--border);
+        padding-left: 0 !important;
+        padding-top: 14px;
+        align-items: flex-start !important;
+      }
+    }
+
+    .subject {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .task-meta-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .task-name {
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-transform: uppercase;
+      font-size: 13.5px;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+
+    .status-pill {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .metrics {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .metrics strong {
+      color: var(--text);
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-label {
+      font-size: 12.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .progress-bar {
+      flex: 1;
+      height: 10px;
+      background: var(--track-bg);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--success-track);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .progress-pct {
+      font-size: 13px;
+      font-weight: 700;
+      min-width: 38px;
+      text-align: right;
+    }
+
+    .notes-box {
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+      background: var(--surface-soft);
+      padding: 8px 11px;
+      border-radius: 10px;
+      border-left: 3px solid var(--accent);
+      word-break: break-word;
+    }
+
+    .task-side {
+      border-left: 1px solid var(--border);
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: center;
+    }
+
+    .deadline-box .deadline-caption {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .deadline-box .deadline-date {
+      font-size: 16px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .urgent-badge {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid var(--danger-border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      width: 100%;
+    }
+
+    .card-actions .btn {
+      width: 100%;
+      padding: 7px 12px;
+      font-size: 13px;
+    }
+
+    .empty-state {
+      text-align: center;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 36px 20px;
+      color: var(--muted);
+    }
+
+    /* Экран формы добавления */
+    .form-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .form-card h2 {
+      margin: 0 0 18px;
+      font-size: 20px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 600px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    /* Модальные окна */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(18, 25, 43, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+    }
+
+    .modal h3 {
+      margin: 0 0 6px;
+      font-size: 18px;
+    }
+
+    .modal-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .modal .field {
+      margin-bottom: 12px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Экран 1: Список дедлайнов -->
+    <section id="listView">
+      <div class="header">
+        <div class="title-group">
+          <h1>Трекер дедлайнов</h1>
+          <p>Контроль нагрузки по дням и срочности учебных заданий</p>
+        </div>
+        <button id="openAddBtn" class="btn btn-primary" type="button">+ Добавить дедлайн</button>
+      </div>
+
+      <div class="toolbar">
+        <div class="sort-box">
+          <label for="sortSelect">Сортировка:</label>
+          <select id="sortSelect">
+            <option value="deadline">по сроку</option>
+            <option value="load">по нагрузке</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="tasksList" class="tasks-list"></div>
+    </section>
+
+    <!-- Экран 2: Ввод нового дедлайна -->
+    <section id="formView" style="display: none;">
+      <div class="form-card">
+        <h2>Ввод нового дедлайна</h2>
+        <form id="addTaskForm">
+          <div class="form-grid">
+            <div class="field">
+              <label for="subjectInput">Предмет:</label>
+              <input id="subjectInput" type="text" placeholder="Например: Архитектурный проект" required />
+            </div>
+            <div class="field">
+              <label for="taskInput">Задание:</label>
+              <input id="taskInput" type="text" placeholder="Например: МАКЕТ" required />
+            </div>
+            <div class="field">
+              <label for="deadlineInput">Сроки сдачи:</label>
+              <input id="deadlineInput" type="date" required />
+            </div>
+            <div class="field">
+              <label for="hoursInput">Примерный объём работы (в часах):</label>
+              <input id="hoursInput" type="number" min="0.1" step="0.1" placeholder="Например: 15" required />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="notesInput">Примечания к заданию, ссылки на задание и методички:</label>
+            <textarea id="notesInput" placeholder="Заметки, ссылки на методичку или требования..."></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Добавить</button>
+            <button type="button" id="backToListBtn" class="btn btn-secondary">Назад к списку</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <!-- Модальное окно редактирования -->
+  <div id="editModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal">
+      <h3>Изменить задание</h3>
+      <div id="editSubtitle" class="modal-sub"></div>
+      <form id="editTaskForm">
+        <div class="field">
+          <label for="editSubject">Предмет:</label>
+          <input id="editSubject" type="text" required />
+        </div>
+        <div class="field">
+          <label for="editTask">Задание:</label>
+          <input id="editTask" type="text" required />
+        </div>
+        <div class="field">
+          <label for="editDeadline">Срок сдачи:</label>
+          <input id="editDeadline" type="date" required />
+        </div>
+        <div class="field">
+          <label for="editProgress">Процент выполнения (0–100%):</label>
+          <input id="editProgress" type="number" min="0" max="100" step="1" required />
+        </div>
+        <div class="field">
+          <label for="editHours">Объём работы (в часах):</label>
+          <input id="editHours" type="number" min="0.1" step="0.1" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="cancelEditBtn" class="btn btn-secondary">Отмена</button>
+          <button type="submit" class="btn btn-primary">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модальное окно подтверждения удаления -->
+  <div id="deleteModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal">
+      <h3>Удалить это задание?</h3>
+      <div id="deleteSubtitle" class="modal-sub"></div>
+      <div class="modal-actions">
+        <button type="button" id="cancelDeleteBtn" class="btn btn-secondary">Отмена</button>
+        <button type="button" id="confirmDeleteBtn" class="btn btn-danger">Да, удалить</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function daysFromTodayStr(offsetDays) {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() + offsetDays);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    let tasks = [
+      {
+        id: 1,
+        subject: "Архитектурный проект",
+        task: "МАКЕТ",
+        deadline: daysFromTodayStr(2),
+        hours: 15,
+        progress: 0,
+        notes: ""
+      },
+      {
+        id: 2,
+        subject: "Основы ИИ",
+        task: "ОТЧЁТ",
+        deadline: daysFromTodayStr(5),
+        hours: 3,
+        progress: 0,
+        notes: ""
+      }
+    ];
+
+    let nextId = 3;
+    let sortMode = "deadline";
+    let editingId = null;
+    let deletingId = null;
+
+    const listView = document.getElementById("listView");
+    const formView = document.getElementById("formView");
+    const tasksList = document.getElementById("tasksList");
+    const sortSelect = document.getElementById("sortSelect");
+
+    const editModal = document.getElementById("editModal");
+    const deleteModal = document.getElementById("deleteModal");
+
+    function parseLocalDate(dateStr) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      return new Date(y, (m || 1) - 1, d || 1);
+    }
+
+    function formatShortDate(dateStr) {
+      const dt = parseLocalDate(dateStr);
+      const dd = String(dt.getDate()).padStart(2, "0");
+      const mm = String(dt.getMonth() + 1).padStart(2, "0");
+      const yy = String(dt.getFullYear()).slice(-2);
+      return `${dd}.${mm}.${yy}`;
+    }
+
+    function getDaysLeft(dateStr) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const target = parseLocalDate(dateStr);
+      target.setHours(0, 0, 0, 0);
+      return Math.round((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function computeTaskMetrics(task) {
+      const pct = Math.min(100, Math.max(0, Number(task.progress) || 0));
+      const hours = Math.max(0, Number(task.hours) || 0);
+      const remainingHours = Number((hours * (100 - pct) / 100).toFixed(2));
+      const rawDaysLeft = getDaysLeft(task.deadline);
+      const daysLeft = Math.max(0, rawDaysLeft);
+
+      let dailyLoad = 0;
+      if (pct < 100) {
+        if (rawDaysLeft <= 0) {
+          dailyLoad = remainingHours;
+        } else {
+          dailyLoad = remainingHours / rawDaysLeft;
+        }
+      }
+
+      const isOverdueOrToday = rawDaysLeft <= 0 && pct < 100;
+      const isUrgent = pct < 100 && (dailyLoad > 4 || isOverdueOrToday);
+
+      let urgentText = "";
+      if (isUrgent) {
+        if (pct === 0) urgentText = "Требуется срочно начать!";
+        else if (pct < 90) urgentText = "Требуется срочно продолжить!";
+        else urgentText = "Требуется срочно завершить!";
+      }
+
+      const statusText = pct === 0 ? "не начат" : pct === 100 ? "выполнен" : "выполняется";
+
+      return {
+        pct,
+        hours,
+        remainingHours,
+        rawDaysLeft,
+        daysLeft,
+        dailyLoad,
+        isUrgent,
+        urgentText,
+        statusText
+      };
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderTasks() {
+      const enriched = tasks.map((t) => ({ task: t, m: computeTaskMetrics(t) }));
+
+      enriched.sort((a, b) => {
+        if (sortMode === "load") {
+          if (b.m.dailyLoad !== a.m.dailyLoad) return b.m.dailyLoad - a.m.dailyLoad;
+          return parseLocalDate(a.task.deadline) - parseLocalDate(b.task.deadline);
+        }
+        return parseLocalDate(a.task.deadline) - parseLocalDate(b.task.deadline);
+      });
+
+      if (enriched.length === 0) {
+        tasksList.innerHTML = `<div class="empty-state">Заданий пока нет. Нажмите «+ Добавить дедлайн», чтобы создать первое.</div>`;
+        return;
+      }
+
+      tasksList.innerHTML = enriched
+        .map(({ task, m }) => {
+          const daysInfo =
+            m.rawDaysLeft < 0
+              ? `просрочено на ${Math.abs(m.rawDaysLeft)} дн.`
+              : m.rawDaysLeft === 0
+              ? "срок сегодня"
+              : `дней до срока: ${m.rawDaysLeft}`;
+
+          const loadFormatted = Number(m.dailyLoad.toFixed(2));
+
+          return `
+            <article class="task-card ${m.isUrgent ? "is-urgent" : ""}">
+              <div>
+                <div class="subject">${escapeHtml(task.subject)}</div>
+                <div class="task-meta-line">
+                  <span class="task-name">${escapeHtml(task.task)}</span>
+                  <span class="status-pill">статус: ${m.statusText}</span>
+                </div>
+                <div class="metrics">
+                  Общее время на работу: <strong>${m.hours} ч.</strong><br />
+                  Осталось часов: <strong>${m.remainingHours} ч.</strong><br />
+                  Нагрузка: <strong>${loadFormatted} ч/день</strong> (${daysInfo})
+                </div>
+                <div class="progress-wrap">
+                  <span class="progress-label">% выполненной работы:</span>
+                  <div class="progress-bar">
+                    <div class="progress-fill" style="width: ${m.pct}%;"></div>
+                  </div>
+                  <span class="progress-pct">${m.pct}%</span>
+                </div>
+                ${task.notes ? `<div class="notes-box">${escapeHtml(task.notes)}</div>` : ""}
+              </div>
+
+              <div class="task-side">
+                <div class="deadline-box">
+                  <div class="deadline-caption">дедлайн</div>
+                  <div class="deadline-date">${formatShortDate(task.deadline)}</div>
+                </div>
+
+                ${m.isUrgent ? `<div class="urgent-badge">${escapeHtml(m.urgentText)}</div>` : ""}
+
+                <div class="card-actions">
+                  <button type="button" class="btn btn-secondary" onclick="openEditModal(${task.id})">Изменить</button>
+                  <button type="button" class="btn btn-danger-outline" onclick="openDeleteModal(${task.id})">Удалить</button>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    document.getElementById("openAddBtn").addEventListener("click", () => {
+      listView.style.display = "none";
+      formView.style.display = "block";
+      document.getElementById("deadlineInput").value = daysFromTodayStr(3);
+    });
+
+    document.getElementById("backToListBtn").addEventListener("click", () => {
+      formView.style.display = "none";
+      listView.style.display = "block";
+      document.getElementById("addTaskForm").reset();
+    });
+
+    document.getElementById("addTaskForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const subject = document.getElementById("subjectInput").value.trim();
+      const task = document.getElementById("taskInput").value.trim();
+      const deadline = document.getElementById("deadlineInput").value;
+      const hours = parseFloat(document.getElementById("hoursInput").value);
+      const notes = document.getElementById("notesInput").value.trim();
+
+      if (!subject || !task || !deadline || isNaN(hours) || hours <= 0) return;
+
+      tasks.push({
+        id: nextId++,
+        subject,
+        task,
+        deadline,
+        hours,
+        progress: 0,
+        notes
+      });
+
+      e.target.reset();
+      formView.style.display = "none";
+      listView.style.display = "block";
+      renderTasks();
+    });
+
+    sortSelect.addEventListener("change", (e) => {
+      sortMode = e.target.value;
+      renderTasks();
+    });
+
+    window.openEditModal = function (id) {
+      const item = tasks.find((t) => t.id === id);
+      if (!item) return;
+      editingId = id;
+      document.getElementById("editSubtitle").textContent = `${item.subject} — ${item.task}`;
+      document.getElementById("editSubject").value = item.subject;
+      document.getElementById("editTask").value = item.task;
+      document.getElementById("editDeadline").value = item.deadline;
+      document.getElementById("editProgress").value = item.progress;
+      document.getElementById("editHours").value = item.hours;
+      editModal.classList.add("open");
+      editModal.setAttribute("aria-hidden", "false");
+    };
+
+    function closeEditModal() {
+      editingId = null;
+      editModal.classList.remove("open");
+      editModal.setAttribute("aria-hidden", "true");
+    }
+
+    document.getElementById("cancelEditBtn").addEventListener("click", closeEditModal);
+
+    document.getElementById("editTaskForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const item = tasks.find((t) => t.id === editingId);
+      if (!item) return;
+
+      item.subject = document.getElementById("editSubject").value.trim() || item.subject;
+      item.task = document.getElementById("editTask").value.trim() || item.task;
+      item.deadline = document.getElementById("editDeadline").value || item.deadline;
+      item.progress = Math.min(100, Math.max(0, Number(document.getElementById("editProgress").value) || 0));
+      item.hours = Math.max(0.1, Number(document.getElementById("editHours").value) || item.hours);
+
+      closeEditModal();
+      renderTasks();
+    });
+
+    window.openDeleteModal = function (id) {
+      const item = tasks.find((t) => t.id === id);
+      if (!item) return;
+      deletingId = id;
+      document.getElementById("deleteSubtitle").textContent =
+        `${item.subject} — ${item.task} (дедлайн ${formatShortDate(item.deadline)})`;
+      deleteModal.classList.add("open");
+      deleteModal.setAttribute("aria-hidden", "false");
+    };
+
+    function closeDeleteModal() {
+      deletingId = null;
+      deleteModal.classList.remove("open");
+      deleteModal.setAttribute("aria-hidden", "true");
+    }
+
+    document.getElementById("cancelDeleteBtn").addEventListener("click", closeDeleteModal);
+
+    document.getElementById("confirmDeleteBtn").addEventListener("click", () => {
+      if (deletingId !== null) {
+        tasks = tasks.filter((t) => t.id !== deletingId);
+      }
+      closeDeleteModal();
+      renderTasks();
+    });
+
+    renderTasks();
+  </script>
+</body>
+</html>
